@@ -13,18 +13,23 @@ const auth = async (req: Request, res: Response, next: NextFunction) => {
     let payload: JwtPayload | null = null
     const authHeader = req.header('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
-        throw new UnauthorizedError('Невалидный токен')
+        return next(new UnauthorizedError('Невалидный токен')) // теперь ошибка уходит через next(error) в error-handler, т.к. throw в async-функции не перехватывается - запрос зависает и клиент не получает ответ (защита от DoS)
     }
     try {
         const accessTokenParts = authHeader.split(' ')
         const aTkn = accessTokenParts[1]
         payload = jwt.verify(aTkn, ACCESS_TOKEN.secret) as JwtPayload
 
+        // Идентификатор из токена приводим к ObjectId - исключаем возможность NoSQL-инъекции через sub
+        if (!Types.ObjectId.isValid(String(payload.sub))) {
+            return next(new UnauthorizedError('Невалидный токен'))
+        }
+
         const user = await UserModel.findOne(
             {
-                _id: new Types.ObjectId(payload.sub),
+                _id: new Types.ObjectId(String(payload.sub))
             },
-            { password: 0, salt: 0 }
+            { password: 0, tokens: 0 } // хеш пароля и хеши refresh-токенов не должны лежать в res.locals.user - контроллер может случайно отдать их клиенту
         )
 
         if (!user) {

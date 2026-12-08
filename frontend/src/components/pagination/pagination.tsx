@@ -55,10 +55,9 @@ const Pagination: React.FC<PaginationProps> = ({
                     onChange={(e) => onLimitChange(Number(e.target.value))}
                     style={{ marginLeft: '20px' }}
                 >
+                    {/* Только значения, которые принимает бэкенд (PAGINATION.maxLimit = 10) */}
                     <option value={5}>5</option>
                     <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
                 </select>
             )}
         </div>

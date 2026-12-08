@@ -27,5 +27,7 @@ export const useOutsideClickClose = ({
         return () => {
             window.removeEventListener('mousedown', handleClick)
         }
+    // rootRef не в зависимостях: useRef возвращает стабильный объект и добавление ничего не меняет; а isOpen/onClose/onChange - меняются и без них обработчик использовал бы устаревшие значения
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [onClose, onChange, isOpen])
 }

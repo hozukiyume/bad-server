@@ -9,6 +9,7 @@ import { AppRoute } from '../../utils/constants'
 import Filter from '../filter'
 import styles from './admin.module.scss'
 import { customersFilterFields } from './helpers/customersFilterFields'
+import { FilterValue } from './helpers/types'
 
 export default function AdminFilterCustomers() {
     const navigate = useNavigate()
@@ -18,9 +19,8 @@ export default function AdminFilterCustomers() {
     const filterCustomersOption = useSelector(
         customersSelector.selectFilterOption
     )
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-
-    const handleFilter = (filters: Record<string, any>) => {
+    // Типизируем значения фильтра вместо any
+    const handleFilter = (filters: Record<string, FilterValue>) => {
         dispatch(updateFilter({ ...filters }))
         const queryParams: { [key: string]: string } = {}
         Object.entries(filters).forEach(([key, value]) => {

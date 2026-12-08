@@ -1,8 +1,22 @@
 import { AsyncThunk } from '@reduxjs/toolkit'
 import { useDispatch, useSelector } from '@store/hooks'
-import { RootState } from '@store/store'
+import { AppDispatch, RootState } from '@store/store'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { WebLarekAPI } from '../../../utils/weblarek-api'
+
+// Тип конфига для AsyncThunk: что лежит в extra/state/dispatch; any здесь отключал проверку параметров thunk - теперь проверяем
+type ThunkConfig = {
+    extra: WebLarekAPI
+    state: RootState
+    dispatch: AppDispatch
+}
+
+// Структура payload от thunk с пагинацией; any не ловил опечатки в pagination.totalPages - теперь ловим
+type PaginatedPayload = { pagination: { totalPages: number } }
+
+// Параметры query: строка/число (приводим к строке) или undefined (удаляем)
+type QueryParams = Record<string, string | number | undefined>
 
 interface PaginationResult<_, U> {
     data: U[]
@@ -16,7 +30,7 @@ interface PaginationResult<_, U> {
 }
 
 const usePagination = <T, U>(
-    asyncAction: AsyncThunk<T, Record<string, unknown>, any>,
+    asyncAction: AsyncThunk<T, Record<string, unknown>, ThunkConfig>,
     selector: (state: RootState) => U[],
     defaultLimit: number
 ): PaginationResult<T, U> => {
@@ -32,9 +46,11 @@ const usePagination = <T, U>(
 
     const limit = Number(searchParams.get('limit')) || defaultLimit
 
-    const fetchData = async (params: Record<string, any>) => {
-        const response: any = await dispatch(asyncAction(params))
-        setTotalPages(response.payload.pagination.totalPages)
+    // Приводим payload к известной структуре; unknown вместо any - any не ловил опечатки и падения, если структура другая
+    const fetchData = async (params: Record<string, unknown>) => {
+        const response = await dispatch(asyncAction(params))
+        const { pagination } = response.payload as PaginatedPayload
+        setTotalPages(pagination.totalPages)
     }
 
     useEffect(() => {
@@ -44,10 +60,12 @@ const usePagination = <T, U>(
                 setPage(1)
             }
         })
+    // Не добавляем fetchData/data/setPage в зависимости - это вызовет бесконечный цикл, т.к. fetchData создаётся каждый рендер
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentPage, limit, searchParams])
 
-    const updateURL = (newParams: Record<string, any>) => {
-        3
+    // Новые параметры query - строка/число/undefined; строки или числа безопасно приводятся к строке через toString() и объект сюда не передать
+    const updateURL = (newParams: QueryParams) => {
         const updatedParams = new URLSearchParams(searchParams)
         Object.entries(newParams).forEach(([key, value]) => {
             if (value !== undefined) {

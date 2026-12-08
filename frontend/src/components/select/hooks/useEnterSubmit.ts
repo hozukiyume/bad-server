@@ -23,5 +23,7 @@ export const useEnterSubmit = ({
         return () => {
             placeholderEl.removeEventListener('keydown', handleEnterKeyDown)
         }
+    // Эффект должен сработать один раз при монтировании - повесить keydown на placeholderEl и снять при размонтировании; placeholderRef и onChange стабильны - добавление их в зависимости не нужно и может вызвать лишние срабатывания
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 }

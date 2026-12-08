@@ -35,6 +35,8 @@ export function OrderAddress() {
             address: orderPersistData.address,
             payment: PaymentType.Online,
         })
+    // setValuesForm стабилен - не добавляем его в зависимости чтобы эффект не срабатывал на каждый рендер при изменениях ссылки; эффект должен перезапускаться только при смене orderPersistData
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [orderPersistData])
 
     const nextStep = () => {

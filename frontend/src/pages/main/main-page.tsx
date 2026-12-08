@@ -12,7 +12,9 @@ import {
 export default function MainPage() {
     const { getProducts } = useActionCreators(productsActions)
     useEffect(() => {
-        getProducts({ limit: 20 })
+        getProducts({ limit: 10 }) // приводим к соответствию с PAGINATION.maxLimit на бэкенде
+    // Эффект должен сработать один раз при монтировании - загрузить товары; getProducts стабилен - добавление в зависимости не нужно т.к. может вызвать бесконечный цикл
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const products = useSelector(productsSelector.selectProducts)

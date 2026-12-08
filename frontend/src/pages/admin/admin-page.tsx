@@ -15,6 +15,8 @@ export default function AdminPage() {
         checkUserRoles().finally(() => {
             setLoading(false)
         })
+    // Эффект должен сработать один раз при монтировании - проверить роли; setLoading и checkUserRoles стабильны - добавление в зависимости не нужно т.к. может вызвать бесконечный цикл при изменении
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     useEffect(() => {
