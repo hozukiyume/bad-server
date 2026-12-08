@@ -8,6 +8,8 @@
 - login: `user1@mail.ru`
 - password: `password1`
 
+* пароли в .dump изменены при смене md5 на bcrypt!
+
 # How to restore database
 1. Через MongoDB Compass подключаемся к базе по адресу:
 ```
