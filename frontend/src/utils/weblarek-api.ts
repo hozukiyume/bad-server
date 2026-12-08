@@ -53,12 +53,58 @@ class Api {
                   )
     }
 
-    protected async request<T>(endpoint: string, options: RequestInit) {
+    // CSRF-токен нужен на каждый изменяющий запрос (POST/PATCH/DELETE)- получаем его один раз и храним здесь, чтобы не запрашивать заново; при 403 (токен невалидный) - сбрасываем и получаем новый
+    private csrfToken: string | null = null
+
+    // Методы, которые не меняют состояние и CSRF им не нужен - бэкенд (doubleCsrfProtection) их пропускает
+    private static readonly safeMethods = ['GET', 'HEAD', 'OPTIONS']
+
+    private fetchCsrfToken = async (): Promise<string> => {
+        // Бэкенд выдаёт токен - кладёт его в cookie и возвращает в теле
+        const res = await fetch(`${this.baseUrl}/auth/csrf-token`, {
+            method: 'GET',
+            credentials: 'include', // чтобы cookie ушла с запросом и вернулась
+        })
+        const { csrfToken } = await this.handleResponse<{ csrfToken: string }>(res)
+        this.csrfToken = csrfToken
+        return csrfToken
+    }
+
+    protected async request<T>(
+        endpoint: string,
+        options: RequestInit,
+        retryCsrf = true // если false - значит «повторить уже пробовали» - защита от бесконечного retry
+    ): Promise<T> {
+        const method = (options.method ?? 'GET').toUpperCase()
+        // Меняет ли запрос данные? Если да - нужен CSRF-токен (POST/PATCH/DELETE требуют CSRF, GET/HEAD/OPTIONS - нет)
+        const needsCsrf = !Api.safeMethods.includes(method)
+
         try {
+            // Собираем заголовки - общие и конкретного запроса
+            const headers: Record<string, string> = {
+                ...((this.options.headers as Record<string, string>) ?? {}),
+                ...((options.headers as Record<string, string>) ?? {}),
+            }
+
+            if (needsCsrf) {
+                // Берём токен из кеша или запрашиваем новый
+                headers['X-CSRF-Token'] =
+                    this.csrfToken ?? (await this.fetchCsrfToken())
+            }
+
             const res = await fetch(`${this.baseUrl}${endpoint}`, {
-                ...this.options,
                 ...options,
+                headers,
+                credentials: needsCsrf ? 'include' : options.credentials, // чтобы CSRF-cookie уходила с запросом
             })
+
+            // 403 - токен не валидный; пробуем один раз - сбрасываем токен, получаем новый, повторяем запрос; false при повторе - чтобы не зациклиться, если и новый не сработает
+            if (res.status === 403 && needsCsrf && retryCsrf) {
+                this.csrfToken = null
+                await this.fetchCsrfToken()
+                return await this.request<T>(endpoint, options, false)
+            }
+
             return await this.handleResponse<T>(res)
         } catch (error) {
             return Promise.reject(error)
@@ -299,7 +345,7 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
     }
 
     createProduct = (data: Omit<IProduct, '_id'>) => {
-        console.log(data)
+        // console.log(data) - мусор от отладки, в продакшене засоряет консоль и может раскрывать данные (например, если в data что-то чувствительное)
         return this.requestWithRefresh<IProduct>('/product', {
             method: 'POST',
             body: JSON.stringify(data),
