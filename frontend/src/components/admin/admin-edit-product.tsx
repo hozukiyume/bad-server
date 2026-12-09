@@ -71,6 +71,8 @@ export default function AdminEditProduct() {
                 title: currentProduct.title,
             })
         }
+    // Отключаем проверку зависимостей - setSelectedCategory и setValuesForm стабильны (не меняются между рендерами), а currentProduct - единственное, от чего должен перезапускаться эффект
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentProduct])
 
     const handleUpdateProduct = async () => {

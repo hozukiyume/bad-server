@@ -69,17 +69,7 @@ export default function ProfileOrderDetail() {
                 label: 'Ваш комментарий к заказу',
                 extraClass: styles.profile__gridRowFullWidth,
                 render: (dataInfo: OrderData) => (
-                    <>
-                        {dataInfo.comment ? (
-                            <div
-                                dangerouslySetInnerHTML={{
-                                    __html: dataInfo.comment,
-                                }}
-                            />
-                        ) : (
-                            'Комментариев нет'
-                        )}
-                    </>
+                    <div>{dataInfo.comment || 'Комментариев нет'}</div> // React теперь экранирует строку и комментарии пользователя показываются как текст, а не исполняются как HTML в профиле - защита от stored XSS
                 ),
             },
         ],

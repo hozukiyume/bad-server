@@ -28,6 +28,8 @@ export const useActionCreators = <Actions extends ActionCreatorsMapObject>(
 ): BoundActions<Actions> => {
     const dispatch = useDispatch()
 
+    // actions - модульная константа (не меняется), dispatch - стабилен; bindActionCreators должен выполниться один раз - иначе функции будут пересоздаваться на каждом рендере, и useEffect зациклится
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     return useMemo(() => bindActionCreators(actions, dispatch), [])
 }
 

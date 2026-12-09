@@ -3,7 +3,7 @@ import crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 import mongoose, { Document, HydratedDocument, Model, Types } from 'mongoose'
 import validator from 'validator'
-import md5 from 'md5'
+import bcrypt from 'bcryptjs'
 
 import { ACCESS_TOKEN, REFRESH_TOKEN } from '../config'
 import UnauthorizedError from '../errors/unauthorized-error'
@@ -102,7 +102,7 @@ const userSchema = new mongoose.Schema<IUser, IUserModel, IUserMethods>(
     {
         versionKey: false,
         timestamps: true,
-        // Возможно удаление пароля в контроллере создания, т.к. select: false не работает в случае создания сущности https://mongoosejs.com/docs/api/document.html#Document.prototype.toJSON()
+        // toJSON удаляет из ответа tokens, password, _id и roles, чтобы bcrypt-хеш и refresh-токены не уходили клиенту - защита от утечки данных
         toJSON: {
             virtuals: true,
             transform: (_doc, ret) => {
@@ -114,10 +114,13 @@ const userSchema = new mongoose.Schema<IUser, IUserModel, IUserMethods>(
 )
 
 // Возможно добавление хеша в контроллере регистрации
+// md5 без соли - не криптостойкий хеш и подбирается по радужным таблицам, поэтому используем bcrypt с солью - так пароль нельзя подобрать по таблице, и каждый хеш уникален даже для одинаковых паролей
+const SALT_ROUNDS = 10
+
 userSchema.pre('save', async function hashingPassword(next) {
     try {
         if (this.isModified('password')) {
-            this.password = md5(this.password)
+            this.password = await bcrypt.hash(this.password, SALT_ROUNDS)
         }
         next()
     } catch (error) {
@@ -175,10 +178,12 @@ userSchema.statics.findUserByCredentials = async function findByCredentials(
     email: string,
     password: string
 ) {
-    const user = await this.findOne({ email })
+    // email приводится к строке, чтобы предотвратить NoSQL-инъекцию с объектом вида {$gt: ''} как оператора MongoDB, который возвращает первого попавшегося пользователя - вход без пароля
+    const user = await this.findOne({ email: String(email) })
         .select('+password')
         .orFail(() => new UnauthorizedError('Неправильные почта или пароль'))
-    const passwdMatch = md5(password) === user.password
+    // Сравнение через bcrypt.compare с учётом соли
+    const passwdMatch = await bcrypt.compare(String(password), user.password)
     if (!passwdMatch) {
         return Promise.reject(
             new UnauthorizedError('Неправильные почта или пароль')

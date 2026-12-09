@@ -19,9 +19,12 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
+        // Абсолютный путь, где Sass ищет @use/@import; раньше был относительный './src/scss/variables' - работал только если .scss лежал в той же папке, а теперь "variables" находится из любого файла
+        loadPaths: [resolve(__dirname, 'src/scss')],
+        // Подставляется в начало каждого .scss: переменные и миксины доступны без явного @use в каждом файле
         additionalData: `
-          @use "./src/scss/variables" as *;
-          @use "./src/scss/mixins";
+          @use "variables" as *;
+          @use "mixins";
         `,
       },
 

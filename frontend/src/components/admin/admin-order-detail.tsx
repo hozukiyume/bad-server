@@ -100,13 +100,7 @@ export default function AdminOrderDetail() {
                 label: 'Комментарий к заказу',
                 extraClass: styles.profile__gridRowFullWidth,
                 render: (dataInfo: OrderData) => (
-                    <>
-                        <div
-                            dangerouslySetInnerHTML={{
-                                __html: dataInfo.comment,
-                            }}
-                        />
-                    </>
+                    <div>{dataInfo.comment}</div> // React теперь экранирует строку и теги показываются как текст, не исполняются, и пользователь не может вставить комментарий как HTML в админку - защита от stored XSS
                 ),
             },
             {
@@ -124,7 +118,7 @@ export default function AdminOrderDetail() {
                 extraClass: styles.admin__gridRowFullWidth,
             },
         ],
-        [orderData]
+        [orderData, navigate] // navigate используется внутри render (переход на карточку клиента); стабилен, но линтер требует его в зависимостях
     )
 
     if (!orderData) {
